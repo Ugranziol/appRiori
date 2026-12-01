@@ -20,6 +20,14 @@
   depends on its own contrast (#4).
 * Integer variables used as codes (only whole numbers, at most 20 distinct
   values) can now be selected in step 1 (#4).
+* The hypothesis matrix and the generated hypr code use the real level names
+  also when levels do not start with a letter (e.g. `1` instead of `mu1`), and
+  the generated code no longer gives hypr warnings about mismatched levels (#5).
+* Interactions that are not fully customized keep the filler contrasts and
+  their names, and the correlation matrix no longer warns about a zero
+  standard deviation (#5).
+* The data table and `str()` output no longer fail with "undefined columns
+  selected" when the dataset changes (#5).
 
 ## Package infrastructure
 
