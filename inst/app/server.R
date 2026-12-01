@@ -44,6 +44,20 @@ is_candidate_factor <- function(x) {
   length(v) > 0 && length(v) <= 20 && all(v == round(v))
 }
 
+##############  Builds the design matrix of the cells of a 2- or 3-way design, using the contrasts
+##############  set on the factors of `simdat`. Rows are named as the cells (levels joined by "_").
+cell_design_matrix <- function(simdat, vars) {
+  cells <- simdat %>%
+    group_by(across(all_of(vars))) %>%
+    summarise(.groups = "drop") %>%
+    as.data.frame()
+  ctr <- setNames(lapply(vars, function(v) contrasts(simdat[[v]])), vars)
+  X <- model.matrix(formula(paste("~ 1 +", paste(vars, collapse = " * "))), cells, contrasts.arg = ctr)
+  X <- as.matrix(as.data.frame(X))
+  rownames(X) <- do.call(paste, c(lapply(cells[vars], as.character), sep = "_"))
+  X
+}
+
 ##############  Builds one side of a hypr() formula from the levels dropped in a bucket.
 ##############  Level names are wrapped in backticks, so that numeric or non-syntactic
 ##############  level names (e.g. "1", "18-25", "a b") are read as levels and not as numbers.
@@ -726,14 +740,7 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
       contrasts(simdat4[,2])=contr.treatment(size2)
       contrasts(simdat4[,3])=contr.treatment(size3)
 
-      Xctr=simdat4%>%
-        group_by_(input$v1,input$v2,input$v3)%>%
-        summarise()%>%
-        model.matrix(formula(paste("~","1+",input$v1,"*",input$v2,"*",input$v3)),.)%>%
-        as.data.frame()%>%
-        as.matrix()
-
-      rownames(Xctr)=sort(levels(interaction(simdat4[,1],simdat4[,2],simdat4[,3],sep="_",lex.order = F)))
+      Xctr=cell_design_matrix(simdat4, c(input$v1,input$v2,input$v3))
       colnames(Xctr)[2:length(colnames(Xctr))]=paste("C",1:(ncol(Xctr)-1),sep = "")
 
       # if(input$onlyI==TRUE){
@@ -754,14 +761,7 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
       contrasts(simdat4[,1])=contr.treatment(size1)
       contrasts(simdat4[,2])=contr.treatment(size2)
 
-      Xctr=simdat4%>%
-        group_by_(input$v1,input$v2)%>%
-        summarise()%>%
-        model.matrix(formula(paste("~","1+",input$v1,"*",input$v2)),.) %>%
-        as.data.frame()%>%
-        as.matrix()
-
-      rownames(Xctr)=sort(levels(interaction(simdat4[,1],simdat4[,2],sep="_",lex.order = F)))
+      Xctr=cell_design_matrix(simdat4, c(input$v1,input$v2))
       colnames(Xctr)[2:length(colnames(Xctr))]=paste("C",1:(ncol(Xctr)-1),sep = "")
 
       # if(input$onlyI==TRUE){
@@ -1177,14 +1177,7 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
       }
 
 
-      Xctr=simdat4%>%
-        group_by_(input$v1,input$v2,input$v3)%>%
-        summarise()%>%
-        model.matrix(formula(paste("~","1+",input$v1,"*",input$v2,"*",input$v3)),.)%>%
-        as.data.frame()%>%
-        as.matrix()
-
-      rownames(Xctr)=sort(levels(interaction(simdat4[,1],simdat4[,2],simdat4[,3],sep="_",lex.order = F)))
+      Xctr=cell_design_matrix(simdat4, c(input$v1,input$v2,input$v3))
       #colnames(Xctr)[2:length(colnames(Xctr))]=paste("C",1:(ncol(Xctr)-1),sep = "")
       isfiller <- grepl("F[0-9]+($|:)", colnames(Xctr)[-1])
       colnames(Xctr)[-1][isfiller] <- paste0("F", seq_len(sum(isfiller)))
@@ -1220,14 +1213,7 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
         contrasts(simdat4[,2])=faktorS2()
       }
 
-      Xctr=simdat4%>%
-        group_by_(input$v1,input$v2)%>%
-        summarise()%>%
-        model.matrix(formula(paste("~","1+",input$v1,"*",input$v2)),.)%>%
-        as.data.frame()%>%
-        as.matrix()
-
-      rownames(Xctr)=sort(levels(interaction(simdat4[,1],simdat4[,2],sep="_",lex.order = F)))
+      Xctr=cell_design_matrix(simdat4, c(input$v1,input$v2))
       #colnames(Xctr)[2:length(colnames(Xctr))]=paste("C",1:(ncol(Xctr)-1),sep = "")
       isfiller <- grepl("F[0-9]+($|:)", colnames(Xctr)[-1])
       colnames(Xctr)[-1][isfiller] <- paste0("F", seq_len(sum(isfiller)))
