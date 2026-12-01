@@ -35,6 +35,15 @@ hypr_call <- function(h) {
 ##############  Function aimed to find the greatest common divisor of a vector or n X 1 matrix
 gcd_vector <- function(x) Reduce(gcd, x)
 
+##############  Columns offered as factors: character and factor columns, plus numeric columns
+##############  that look like codes (only whole numbers, at most 20 distinct values, e.g. 1..6).
+is_candidate_factor <- function(x) {
+  if(is.factor(x) || is.character(x)) return(TRUE)
+  if(!is.numeric(x)) return(FALSE)
+  v <- unique(x[!is.na(x)])
+  length(v) > 0 && length(v) <= 20 && all(v == round(v))
+}
+
 ##############  Builds one side of a hypr() formula from the levels dropped in a bucket.
 ##############  Level names are wrapped in backticks, so that numeric or non-syntactic
 ##############  level names (e.g. "1", "18-25", "a b") are read as levels and not as numbers.
@@ -116,7 +125,7 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
 ############## Chunk of code that allows to select only "character" or "factor" variables
   observe({
 
-    x=mydf() %>% select_if(~is.factor(.)|is.character(.))
+    x=mydf() %>% select_if(is_candidate_factor)
 
     #
     updateSelectInput(session, "in1",
@@ -168,7 +177,7 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
         inputName <- paste("input", i, sep = "")
         bucket_list(
           header = paste("contrast #",i),
-          group_name = "bucket_list_group",
+          group_name = paste0("bucket_single_", i),
           orientation = "horizontal",
           add_rank_list(
             text = "Drag from here",
@@ -314,9 +323,10 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
       if(is.list(faktor())){
         h <- hypr(faktor(),levels = levels(factor(z_new[,input$in1])))
         if(as.numeric(input$hm1)<ncomparisons$hm1) {
+          lv <- levels(h)
           h <- filler_contrasts(h, ncomparisons$hm1)
           cm = cmat(h, as_fractions = FALSE)
-          cm = matrix(cm, nrow = nrow(cm), ncol = ncol(cm), dimnames = dimnames(cm))
+          cm = matrix(cm, nrow = nrow(cm), ncol = ncol(cm), dimnames = list(lv, colnames(cm)))
           #print(round(cm,2))
         } else {
           cm = cmat(h, as_fractions = FALSE)
@@ -541,8 +551,8 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
   observeEvent(toObserve(), {
     a=mydf()
     ifelse(input$radio== 'Three way',
-           assign("toint",interaction(factor(a[,input$v1]),factor(a[,input$v2]),factor(a[,input$v3]))),
-           assign("toint",interaction(factor(a[,input$v1]),factor(a[,input$v2]))))
+           assign("toint",interaction(factor(a[,input$v1]),factor(a[,input$v2]),factor(a[,input$v3]),sep="_")),
+           assign("toint",interaction(factor(a[,input$v1]),factor(a[,input$v2]),sep="_")))
 
     output$inputGroup2 = renderUI({
       ifelse(length(levels(toint))==1,assign("num2",1),assign("num2",as.numeric(input$hm2)))
@@ -550,7 +560,7 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
         inputName2 <- paste("input", i, sep = "")
         bucket_list(
           header = paste("contrast #",i),
-          group_name = "bucket_list_group",
+          group_name = paste0("bucket_int_", i),
           orientation = "horizontal",
           add_rank_list(
             text = "Drag from here",
@@ -626,8 +636,8 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
   reattivo_int=reactive({
     a=mydf()
     ifelse(input$radio== 'Three way',
-           assign("toint",interaction(factor(a[,input$v1]),factor(a[,input$v2]),factor(a[,input$v3]))),
-           assign("toint",interaction(factor(a[,input$v1]),factor(a[,input$v2]))))
+           assign("toint",interaction(factor(a[,input$v1]),factor(a[,input$v2]),factor(a[,input$v3]),sep="_")),
+           assign("toint",interaction(factor(a[,input$v1]),factor(a[,input$v2]),sep="_")))
 
     ifelse(length(levels(toint))==1,assign("num2",1),assign("num2",as.numeric(input$hm2)))
     eta=vapply(1:num2, function(i) {
@@ -644,19 +654,24 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
 
 
   ############ The following code produces the basis of the new contrasts of matrix, based on the option selected. It takes as input all the previous line of code
-  facktor_int=reactive({
+  facktor_int_h=reactive({
     y=mydf()
 
-    levelnames <- levels(if(input$radio== 'Three way') interaction(factor(y[,input$v1]),factor(y[,input$v2]),factor(y[,input$v3])) else interaction(factor(y[,input$v1]),factor(y[,input$v2])))
+    levelnames <- levels(if(input$radio== 'Three way') interaction(factor(y[,input$v1]),factor(y[,input$v2]),factor(y[,input$v3]),sep="_") else interaction(factor(y[,input$v1]),factor(y[,input$v2]),sep="_"))
 
       reat=unlist(reattivo_int())
 
       res = lapply(reat, formula)
 
-      h=hypr(res, levels = levelnames)
+      hypr(res, levels = levelnames)
+  })
+
+  ############ Contrast matrix of the fully customized interaction, with the level names as row names
+  facktor_int=reactive({
+      h=facktor_int_h()
       cm=cmat(h,as_fractions = FALSE)
       cm2=matrix(cm,nrow = nrow(cm),ncol = ncol(cm))
-      rownames(cm2)=rownames(cm)
+      rownames(cm2)=levels(h)
       cm2
 
 
@@ -787,7 +802,7 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
         inputNamei1 <- paste("input", i, sep = "")
         bucket_list(
           header = paste("contrast #",i),
-          group_name = "bucket_list_group",
+          group_name = paste0("bucket_v1_", i),
           orientation = "horizontal",
           add_rank_list(
             text = "Drag from here",
@@ -907,7 +922,7 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
         inputNamev <- paste("input", i, sep = "")
         bucket_list(
           header = paste("contrast #",i),
-          group_name = "bucket_list_group",
+          group_name = paste0("bucket_v2_", i),
           orientation = "horizontal",
           add_rank_list(
             text = "Drag from here",
@@ -1026,7 +1041,7 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
         inputNamev <- paste("input", i, sep = "")
         bucket_list(
           header = paste("contrast #",i),
-          group_name = "bucket_list_group",
+          group_name = paste0("bucket_v3_", i),
           orientation = "horizontal",
           add_rank_list(
             text = "Drag from here",
@@ -1247,11 +1262,11 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
   output$new_int=renderPrint({
     tryCatch({
       if(input$fc2==TRUE){
-        mat=facktor_int()
-        colnames(mat)=paste("C",1:(ncol(mat)),sep = "")
-        h <- hypr(mat) %>% filler_contrasts(ncomparisons$hm2)
+        h <- facktor_int_h()
+        lv <- levels(h)
+        h <- filler_contrasts(h, ncomparisons$hm2)
         mat <- cmat(h, as_fractions = FALSE)
-        mat <- matrix(mat, nrow = nrow(mat), ncol = ncol(mat), dimnames = dimnames(mat))
+        mat <- matrix(mat, nrow = nrow(mat), ncol = ncol(mat), dimnames = list(lv, colnames(mat)))
         round(mat,2)
       }else{
         cmi=cont_mat_int()
@@ -1266,7 +1281,7 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
   output$hypmat_int=renderPrint({
     tryCatch({
       if(input$fc2==TRUE){
-        h <- hypr(facktor_int())
+        h <- facktor_int_h()
         hm=round(hmat(h,as_fractions=FALSE),2)
         rownames(hm)=paste("C",1:(nrow(hm)),sep = "")
         print(t(hm))
@@ -1424,7 +1439,7 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
 
   ##############.. or when a "Fully customized" option has been selected..
    faktor2_int=reactive({
-      h <- hypr(facktor_int())
+      h <- facktor_int_h()
       paste("matrix(",(paste("c(",paste(cmat(h), collapse = ','),")")),",",nrow(cmat(h)),",",ncol(cmat(h)),")")
   })
 
@@ -1460,7 +1475,7 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
         cat(paste0(fname,"$","Planned_interaction","=","interaction(",fname,"$",input$v1,",",
                      fname,"$",input$v2,", sep = '_'",")"))
         cat(sep = "\n")
-        h <- hypr(facktor_int())
+        h <- facktor_int_h()
         cat(paste0("h <- ", hypr_call(h)))
         cat(sep = "\n")
         cat(paste0("contrasts(",fname,"$","Planned_interaction,","how.many=",ncomparisons$hm2,")",
@@ -1510,7 +1525,7 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
         if(input$radio_output2=="br"){
       cat(paste0(fname,"$","Planned_interaction","=","interaction(",fname,"$",input$v1,",",
                  fname,"$",input$v2,",",
-                 fname,"$",input$v3,",",
+                 fname,"$",input$v3,
                  ", sep = '_'",")"))
       cat(sep = "\n")
       cat(paste0("contrasts(",fname,"$","Planned_interaction, how.many =",ncomparisons$hm2,")",
@@ -1518,10 +1533,10 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
       }else{
       cat(paste0(fname,"$","Planned_interaction","=","interaction(",fname,"$",input$v1,",",
                    fname,"$",input$v2,",",
-                   fname,"$",input$v3,",",
+                   fname,"$",input$v3,
                    ", sep = '_'",")"))
       cat(sep = "\n")
-      cat(paste0("h <- ", hypr_call(hypr(facktor_int()))))
+      cat(paste0("h <- ", hypr_call(facktor_int_h())))
       cat(sep = "\n")
       cat(paste0("contrasts(",fname,"$","Planned_interaction, how.many =",ncomparisons$hm2,")",
                  "=","cmat(h)"))}
