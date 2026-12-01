@@ -17,7 +17,7 @@ RoxygenNote: 7.3.1
 URL: https://github.com/Ugranziol/appRiori
 BugReports: https://github.com/Ugranziol/appRiori/issues
 Imports: 
-    dplyr,
+    dplyr (>= 1.0.0),
     DT,
     hypr,
     markdown,
