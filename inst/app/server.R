@@ -58,6 +58,34 @@ cell_design_matrix <- function(simdat, vars) {
   X
 }
 
+##############  hypr() renames levels that do not start with a letter (e.g. "1" becomes "mu1") when an
+##############  object is built from a contrast matrix. This rebuilds the object from its hypotheses
+##############  with the real level names, so that displayed matrices and generated code use them.
+hypr_levels <- function(x, lv) {
+  h <- hypr(x, levels = lv)
+  if(identical(levels(h), lv) || length(levels(h)) != length(lv)) return(h)
+  ren <- setNames(lapply(lv, as.name), levels(h))
+  rename <- function(e) {
+    if(is.name(e)) {
+      n <- as.character(e)
+      if(n %in% names(ren)) ren[[n]] else e
+    } else if(is.call(e)) {
+      as.call(lapply(e, rename))
+    } else e
+  }
+  f <- formula(h)
+  f2 <- lapply(f, function(fo) as.formula(rename(fo), env = globalenv()))
+  names(f2) <- names(f)
+  hypr(f2, levels = lv)
+}
+
+##############  Code that turns a hypr object into a contrast matrix in the generated code. hypr's
+##############  contrasts<- method renames levels like "1" (see above) and then warns that they do not
+##############  match the factor, so for such levels the plain matrix is assigned instead.
+cmat_code <- function(hname, lv) {
+  if(all(make.names(lv) == lv)) paste0("cmat(", hname, ")") else paste0("unclass(cmat(", hname, "))")
+}
+
 ##############  Builds one side of a hypr() formula from the levels dropped in a bucket.
 ##############  Level names are wrapped in backticks, so that numeric or non-syntactic
 ##############  level names (e.g. "1", "18-25", "a b") are read as levels and not as numbers.
@@ -366,7 +394,7 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
   output$hypmat=renderPrint({
     z_hypmat=mydf()
     tryCatch({
-      h <- hypr(faktor(),levels = levels(factor(z_hypmat[,input$in1])))
+      h <- hypr_levels(faktor(),levels(factor(z_hypmat[,input$in1])))
       hm=round(hmat(h, as_fractions=FALSE),2)
       rownames(hm)=paste("C", 1:nrow(hm),sep = "")
       print(t(hm))
@@ -452,7 +480,7 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
     tryCatch({
     a=mydf()
     fname=mydfname()
-    h = hypr(faktor(),levels = levels(factor(a[,input$in1])))
+    h = hypr_levels(faktor(),levels(factor(a[,input$in1])))
     if(is.null(input$radio_output)){
       cat("Please, select the kind of output you prefer!")
     }else if(input$radio_output=="br"){
@@ -470,10 +498,10 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
         cat(sep = "\n")
         if(input$cont=="Customized"){
           cat(paste0("contrasts(",fname,"$",input$in1,", how.many =",ncomparisons$hm1,")",
-                     "=","cmat(h)"))
+                     "=",cmat_code("h", levels(factor(a[,input$in1]))))
         } else {
           cat(paste0("contrasts(",fname,"$",input$in1,")",
-                     "=","cmat(h)"))
+                     "=",cmat_code("h", levels(factor(a[,input$in1]))))
         }
       }
 
@@ -1156,14 +1184,14 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
 
       if(input$cont1=="Customized"){
         h1=hypr(faktorS1(),levels=levels(factor(y[,input$v1])))
-        contrasts(simdat4[,1],how.many=ncomparisons$ihm1)=cmat(h1)
+        contrasts(simdat4[,1],how.many=ncomparisons$ihm1)=unclass(cmat(h1))
       }else{
         contrasts(simdat4[,1])=faktorS1()
       }
 
       if(input$cont2=="Customized"){
         h2=hypr(faktorS2(),levels=levels(factor(y[,input$v2])))
-        contrasts(simdat4[,2],how.many=ncomparisons$ihm2)=cmat(h2)
+        contrasts(simdat4[,2],how.many=ncomparisons$ihm2)=unclass(cmat(h2))
       }else{
         contrasts(simdat4[,2])=faktorS2()
       }
@@ -1171,7 +1199,7 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
 
       if(input$cont3=="Customized"){
         h3=hypr(faktorS3(),levels=levels(factor(y[,input$v3])))
-        contrasts(simdat4[,3],how.many=ncomparisons$ihm3)=cmat(h3)
+        contrasts(simdat4[,3],how.many=ncomparisons$ihm3)=unclass(cmat(h3))
       }else{
         contrasts(simdat4[,3])=faktorS3()
       }
@@ -1201,14 +1229,14 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
 
       if(input$cont1=="Customized"){
         h1=hypr(faktorS1(),levels=levels(factor(y[,input$v1])))
-        contrasts(simdat4[,1],how.many=ncomparisons$ihm1)=cmat(h1)
+        contrasts(simdat4[,1],how.many=ncomparisons$ihm1)=unclass(cmat(h1))
       }else{
         contrasts(simdat4[,1])=faktorS1()
       }
 
       if(input$cont2=="Customized"){
         h2=hypr(faktorS2(),levels=levels(factor(y[,input$v2])))
-        contrasts(simdat4[,2],how.many=ncomparisons$ihm2)=cmat(h2)
+        contrasts(simdat4[,2],how.many=ncomparisons$ihm2)=unclass(cmat(h2))
       }else{
         contrasts(simdat4[,2])=faktorS2()
       }
@@ -1272,8 +1300,11 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
         rownames(hm)=paste("C",1:(nrow(hm)),sep = "")
         print(t(hm))
       }else{
-        h <- hypr(cont_mat_int())
-        print(round(t(hmat(h,as_fractions=FALSE)),2))
+        cmi <- cont_mat_int()
+        h <- hypr(cmi)
+        hm <- round(t(hmat(h,as_fractions=FALSE)),2)
+        if(nrow(hm) == nrow(cmi)) rownames(hm) <- rownames(cmi)
+        print(hm)
       }},error=function(e){
         cat("Waiting..")
     })
@@ -1290,10 +1321,10 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
         rownames(cm)=paste("C", 1:nrow(cm),sep = "")
         print(round(cm,2))
       }else{
-        cm=cor(cont_mat_int())
-        cm=cm[-1,-1]
-        colnames(cm)=paste("C", 1:ncol(cm),sep = "")
-        rownames(cm)=paste("C", 1:nrow(cm),sep = "")
+        cmi=cont_mat_int()[,-1,drop=FALSE]
+        cm=cor(cmi)
+        colnames(cm)=colnames(cmi)
+        rownames(cm)=colnames(cmi)
         print(round(cm,2))
       }},error=function(e){
         cat("Waiting..")
@@ -1404,7 +1435,7 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
     fattore=factor(a[,input$v1])
     mat=eval(parse(text=faktorV1()))
     rownames(mat)=levels(fattore)
-    hypr(mat)
+    hypr_levels(mat, levels(fattore))
   })
 
   faktorV2_hypr=reactive({
@@ -1412,7 +1443,7 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
     fattore=factor(a[,input$v2])
     mat=eval(parse(text=faktorV2()))
     rownames(mat)=levels(fattore)
-    hypr(mat)
+    hypr_levels(mat, levels(fattore))
   })
 
   faktorV3_hypr=reactive({
@@ -1420,7 +1451,7 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
     fattore=factor(a[,input$v3])
     mat=eval(parse(text=faktorV3()))
     rownames(mat)=levels(fattore)
-    hypr(mat)
+    hypr_levels(mat, levels(fattore))
   })
 
   ##############.. or when a "Fully customized" option has been selected..
@@ -1465,7 +1496,7 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
         cat(paste0("h <- ", hypr_call(h)))
         cat(sep = "\n")
         cat(paste0("contrasts(",fname,"$","Planned_interaction,","how.many=",ncomparisons$hm2,")",
-                   "=","cmat(h)"))}
+                   "=",cmat_code("h", levels(facktor_int_h()))))}
       }else{
         if(input$radio_output2=="br"){
         if(input$cont1=="Customized"){
@@ -1485,17 +1516,17 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
         cat(paste0("h_",input$v1, " <- ", hypr_call(faktorV1_hypr())))
         cat(sep = "\n")
         if(input$cont1=="Customized"){
-          cat(paste0("contrasts(",fname,"$",input$v1,", how.many = ",ncomparisons$ihm1,")","=","cmat(h_",input$v1,")"))
+          cat(paste0("contrasts(",fname,"$",input$v1,", how.many = ",ncomparisons$ihm1,")","=",cmat_code(paste0("h_",input$v1), levels(factor(a[,input$v1])))))
         }else{
-          cat(paste0("contrasts(",fname,"$",input$v1,")","=","cmat(h_",input$v1,")"))
+          cat(paste0("contrasts(",fname,"$",input$v1,")","=",cmat_code(paste0("h_",input$v1), levels(factor(a[,input$v1])))))
         }
         cat(sep = "\n")
         cat(paste0("h_",input$v2, " <- ", hypr_call(faktorV2_hypr())))
         cat(sep = "\n")
         if(input$cont2=="Customized"){
-          cat(paste0("contrasts(",fname,"$",input$v2,", how.many = ",ncomparisons$ihm2,")","=","cmat(h_",input$v2,")"))
+          cat(paste0("contrasts(",fname,"$",input$v2,", how.many = ",ncomparisons$ihm2,")","=",cmat_code(paste0("h_",input$v2), levels(factor(a[,input$v2])))))
         }else{
-          cat(paste0("contrasts(",fname,"$",input$v2,")","=","cmat(h_",input$v2,")"))
+          cat(paste0("contrasts(",fname,"$",input$v2,")","=",cmat_code(paste0("h_",input$v2), levels(factor(a[,input$v2])))))
         }
         cat(sep = "\n")
        }}
@@ -1525,7 +1556,7 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
       cat(paste0("h <- ", hypr_call(facktor_int_h())))
       cat(sep = "\n")
       cat(paste0("contrasts(",fname,"$","Planned_interaction, how.many =",ncomparisons$hm2,")",
-                 "=","cmat(h)"))}
+                 "=",cmat_code("h", levels(facktor_int_h()))))}
       }else{
         if(input$radio_output2=="br"){
         if(input$cont1=="Customized"){
@@ -1552,25 +1583,25 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
         cat(paste0("h_",input$v1, " <- ", hypr_call(faktorV1_hypr())))
         cat(sep = "\n")
         if(input$cont1=="Customized") {
-          cat(paste0("contrasts(",fname,"$",input$v1,", how.many = ",ncomparisons$ihm1,")","=","cmat(h_",input$v1,")"))
+          cat(paste0("contrasts(",fname,"$",input$v1,", how.many = ",ncomparisons$ihm1,")","=",cmat_code(paste0("h_",input$v1), levels(factor(a[,input$v1])))))
         } else {
-          cat(paste0("contrasts(",fname,"$",input$v1,")","=","cmat(h_",input$v1,")"))
+          cat(paste0("contrasts(",fname,"$",input$v1,")","=",cmat_code(paste0("h_",input$v1), levels(factor(a[,input$v1])))))
         }
         cat(sep = "\n")
         cat(paste0("h_",input$v2, " <- ", hypr_call(faktorV2_hypr())))
         cat(sep = "\n")
         if(input$cont2=="Customized") {
-          cat(paste0("contrasts(",fname,"$",input$v2,", how.many = ",ncomparisons$ihm2,")","=","cmat(h_",input$v2,")"))
+          cat(paste0("contrasts(",fname,"$",input$v2,", how.many = ",ncomparisons$ihm2,")","=",cmat_code(paste0("h_",input$v2), levels(factor(a[,input$v2])))))
         } else {
-          cat(paste0("contrasts(",fname,"$",input$v2,")","=","cmat(h_",input$v2,")"))
+          cat(paste0("contrasts(",fname,"$",input$v2,")","=",cmat_code(paste0("h_",input$v2), levels(factor(a[,input$v2])))))
         }
         cat(sep = "\n")
         cat(paste0("h_",input$v3, " <- ", hypr_call(faktorV3_hypr())))
         cat(sep = "\n")
         if(input$cont3=="Customized") {
-          cat(paste0("contrasts(",fname,"$",input$v3,", how.many = ",ncomparisons$ihm3,")","=","cmat(h_",input$v3,")"))
+          cat(paste0("contrasts(",fname,"$",input$v3,", how.many = ",ncomparisons$ihm3,")","=",cmat_code(paste0("h_",input$v3), levels(factor(a[,input$v3])))))
         } else {
-          cat(paste0("contrasts(",fname,"$",input$v3,")","=","cmat(h_",input$v3,")"))
+          cat(paste0("contrasts(",fname,"$",input$v3,")","=",cmat_code(paste0("h_",input$v3), levels(factor(a[,input$v3])))))
         }
        }}
     }
