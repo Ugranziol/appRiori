@@ -38,3 +38,12 @@ Do you want to know more about appRiori and contrast coding?
 Check this paper:
 
 Granziol, U., Rabe, M., Gallucci, M., Spoto, A., Vidotto, G. (2025). Not Another Post Hoc Paper: A New Look at Contrast Analysis and Planned Comparisons. Advances in Methods and Practices in Psychological Science. 8(1). [doi:10.1177/25152459241293110](https://dx.doi.org/10.1177/25152459241293110)
+
+
+How to cite appRiori
+-----------------------
+If you use appRiori in your research, please cite:
+
+Granziol, U., Rabe, M., Gallucci, M., Spoto, A., & Vidotto, G. (2025). Not Another Post Hoc Paper: A New Look at Contrast Analysis and Planned Comparisons. *Advances in Methods and Practices in Psychological Science*, 8(1). [doi:10.1177/25152459241293110](https://doi.org/10.1177/25152459241293110)
+
+In R, `citation("appRiori")` gives the reference in BibTeX format too.

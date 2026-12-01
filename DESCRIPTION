@@ -1,5 +1,5 @@
 Package: appRiori
-Version: 0.0.6
+Version: 0.0.7
 Title: Code and Obtain Customized Planned Comparisons with 'appRiori'
 Authors@R: c(
     person("Umberto", "Granziol", , "umberto.granziol@unipd.it", role = c("aut", "cre")),
@@ -28,3 +28,7 @@ Imports:
     shinythemes,
     sortable,
     stringr
+Suggests:
+    lme4,
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
