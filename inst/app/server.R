@@ -86,6 +86,19 @@ cmat_code <- function(hname, lv) {
   if(all(make.names(lv) == lv)) paste0("cmat(", hname, ")") else paste0("unclass(cmat(", hname, "))")
 }
 
+##############  Assigns hypothesis-based contrasts to a factor, adding filler contrasts up to `how.many`.
+##############  The plain matrix is assigned (see cmat_code), and the columns are named T1.. for the
+##############  user's contrasts and F1.. for the fillers, as hypr does.
+set_contr_fill <- function(f, cm, how.many) {
+  cm <- unclass(cm)
+  n <- ncol(cm)
+  contrasts(f, how.many = how.many) <- cm
+  m <- contrasts(f)
+  colnames(m) <- c(paste0("T", seq_len(n)), if(ncol(m) > n) paste0("F", seq_len(ncol(m) - n)))
+  contrasts(f, how.many = how.many) <- m
+  f
+}
+
 ##############  Builds one side of a hypr() formula from the levels dropped in a bucket.
 ##############  Level names are wrapped in backticks, so that numeric or non-syntactic
 ##############  level names (e.g. "1", "18-25", "a b") are read as levels and not as numbers.
@@ -498,10 +511,10 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
         cat(sep = "\n")
         if(input$cont=="Customized"){
           cat(paste0("contrasts(",fname,"$",input$in1,", how.many =",ncomparisons$hm1,")",
-                     "=",cmat_code("h", levels(factor(a[,input$in1]))))
+                     "=",cmat_code("h", levels(factor(a[,input$in1])))))
         } else {
           cat(paste0("contrasts(",fname,"$",input$in1,")",
-                     "=",cmat_code("h", levels(factor(a[,input$in1]))))
+                     "=",cmat_code("h", levels(factor(a[,input$in1])))))
         }
       }
 
@@ -1184,14 +1197,14 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
 
       if(input$cont1=="Customized"){
         h1=hypr(faktorS1(),levels=levels(factor(y[,input$v1])))
-        contrasts(simdat4[,1],how.many=ncomparisons$ihm1)=unclass(cmat(h1))
+        simdat4[,1]=set_contr_fill(simdat4[,1], cmat(h1), ncomparisons$ihm1)
       }else{
         contrasts(simdat4[,1])=faktorS1()
       }
 
       if(input$cont2=="Customized"){
         h2=hypr(faktorS2(),levels=levels(factor(y[,input$v2])))
-        contrasts(simdat4[,2],how.many=ncomparisons$ihm2)=unclass(cmat(h2))
+        simdat4[,2]=set_contr_fill(simdat4[,2], cmat(h2), ncomparisons$ihm2)
       }else{
         contrasts(simdat4[,2])=faktorS2()
       }
@@ -1199,7 +1212,7 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
 
       if(input$cont3=="Customized"){
         h3=hypr(faktorS3(),levels=levels(factor(y[,input$v3])))
-        contrasts(simdat4[,3],how.many=ncomparisons$ihm3)=unclass(cmat(h3))
+        simdat4[,3]=set_contr_fill(simdat4[,3], cmat(h3), ncomparisons$ihm3)
       }else{
         contrasts(simdat4[,3])=faktorS3()
       }
@@ -1229,14 +1242,14 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
 
       if(input$cont1=="Customized"){
         h1=hypr(faktorS1(),levels=levels(factor(y[,input$v1])))
-        contrasts(simdat4[,1],how.many=ncomparisons$ihm1)=unclass(cmat(h1))
+        simdat4[,1]=set_contr_fill(simdat4[,1], cmat(h1), ncomparisons$ihm1)
       }else{
         contrasts(simdat4[,1])=faktorS1()
       }
 
       if(input$cont2=="Customized"){
         h2=hypr(faktorS2(),levels=levels(factor(y[,input$v2])))
-        contrasts(simdat4[,2],how.many=ncomparisons$ihm2)=unclass(cmat(h2))
+        simdat4[,2]=set_contr_fill(simdat4[,2], cmat(h2), ncomparisons$ihm2)
       }else{
         contrasts(simdat4[,2])=faktorS2()
       }
