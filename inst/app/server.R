@@ -1567,7 +1567,7 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
         cat(sep = "\n")
         cat(paste0("h_",input$v3, " <- ", hypr_call(faktorV3_hypr())))
         cat(sep = "\n")
-        if(input$cont2=="Customized") {
+        if(input$cont3=="Customized") {
           cat(paste0("contrasts(",fname,"$",input$v3,", how.many = ",ncomparisons$ihm3,")","=","cmat(h_",input$v3,")"))
         } else {
           cat(paste0("contrasts(",fname,"$",input$v3,")","=","cmat(h_",input$v3,")"))
