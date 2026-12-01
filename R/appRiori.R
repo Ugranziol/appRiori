@@ -13,7 +13,8 @@
 
 #' @title Running appRiori
 #'
-#' @description This function runs the appRiori Shiny app.
+#' @description This function runs the appRiori Shiny app. Before starting
+#'   the app, it prints the reference of the paper to cite when using appRiori.
 #'
 #'
 #' @param ... Arguments passed on to \code{\link[shiny:runApp]{shiny::runApp()}}
@@ -37,6 +38,7 @@ appRiori <- function(...) {
   if (appDir == "") {
     stop("Could not find example directory. Try re-installing `appRiori`.", call. = FALSE)
   }
+  message(citation_message())
   runApp(appDir = appDir, ...)
   invisible(NULL)
 }

@@ -13,7 +13,8 @@ appRiori(...)
 No return value, called for side effects
 }
 \description{
-This function runs the appRiori Shiny app.
+This function runs the appRiori Shiny app. Before starting
+the app, it prints the reference of the paper to cite when using appRiori.
 }
 \examples{
 

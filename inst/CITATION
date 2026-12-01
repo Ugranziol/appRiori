@@ -3,9 +3,9 @@ bibentry(
   author   = c(
     person("Umberto", "Granziol"),
     person("Maximilian", "Rabe"),
+    person("Marcello", "Gallucci"),
     person("Andrea", "Spoto"),
-    person("Giulio", "Vidotto"),
-    person("Marcello", "Gallucci")
+    person("Giulio", "Vidotto")
   ),
   title    = "Not Another Post Hoc Paper: A New Look at Contrast Analysis and Planned Comparisons",
   journal  = "Advances in Methods and Practices in Psychological Science",
