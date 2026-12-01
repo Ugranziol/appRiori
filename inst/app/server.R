@@ -163,7 +163,7 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
 
 ############## Once the data are uploaded, they are showed in a nice format
   output$contents <- DT::renderDataTable(DT::datatable(
-    data=mydf()[,input$show_vars,drop=FALSE],
+    data=mydf()[,intersect(input$show_vars, colnames(mydf())),drop=FALSE],
     options = list(
       initComplete = JS(
         "function(settings, json) {",
@@ -174,7 +174,7 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
 
 ############## Generate a summary of the dataset
   output$structure <- renderPrint({
-    str(mydf()[,input$show_vars,drop=FALSE])
+    str(mydf()[,intersect(input$show_vars, colnames(mydf())),drop=FALSE])
   })
 
 ############## Chunk of code that allows to select only "character" or "factor" variables
