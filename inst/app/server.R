@@ -35,6 +35,15 @@ hypr_call <- function(h) {
 ##############  Function aimed to find the greatest common divisor of a vector or n X 1 matrix
 gcd_vector <- function(x) Reduce(gcd, x)
 
+##############  Builds one side of a hypr() formula from the levels dropped in a bucket.
+##############  Level names are wrapped in backticks, so that numeric or non-syntactic
+##############  level names (e.g. "1", "18-25", "a b") are read as levels and not as numbers.
+hypr_side <- function(x) {
+  if(length(x) == 0) return("")
+  x <- paste0("`", x, "`")
+  if(length(x) == 1) x else paste0("(", paste(x, collapse = " + "), ") / ", length(x))
+}
+
 
 
 server = function(input, output,session) {
@@ -191,40 +200,13 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
     a=mydf()
     fattore=factor(a[,input$in1])
     ifelse(length(levels(fattore))==1,assign("num2",1),assign("num2",as.numeric(input$hm1)))
-    eta=paste(lapply(1:num2, function(i) {
-      inputName1 <- paste("input", i, "1",sep = "")
-      if(length(input[[inputName1]])==1){
-        input[[inputName1]]
-      }else{
-        paste(input[[inputName1]],collapse="+")
-      }
-    }))
+    eta=vapply(1:num2, function(i) {
+      hypr_side(input[[paste("input", i, "1", sep = "")]])
+    }, character(1))
 
-    for (e in 1:length(eta)) {
-      if(str_detect(eta[[e]],"\\+")==FALSE){
-        eta[[e]]
-      }else{
-        eta[[e]]=paste("(",eta[[e]],")","/",length(str_split(eta[[e]], "\\+")[[1]]))
-      }
-    }
-
-    beta=paste(lapply(1:num2, function(i) {
-      inputName2 <- paste("input", i, "2",sep = "")
-      if(length(input[[inputName2]])==1){
-        input[[inputName2]]
-      }else{
-        paste(input[[inputName2]],collapse="+")
-      }
-
-    }))
-
-    for (e in 1:length(beta)) {
-      if(str_detect(beta[[e]],"\\+")==FALSE){
-        beta[[e]]
-      }else{
-        beta[[e]]=paste("(",beta[[e]],")","/",length(str_split(beta[[e]], "\\+")[[1]]))
-      }
-    }
+    beta=vapply(1:num2, function(i) {
+      hypr_side(input[[paste("input", i, "2", sep = "")]])
+    }, character(1))
 
     list(paste(eta,"~",beta))
 
@@ -648,40 +630,13 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
            assign("toint",interaction(factor(a[,input$v1]),factor(a[,input$v2]))))
 
     ifelse(length(levels(toint))==1,assign("num2",1),assign("num2",as.numeric(input$hm2)))
-    eta=paste(lapply(1:num2, function(i) {
-      inputName21 <- paste("input", i, "g",sep = "")
-      if(length(input[[inputName21]])==1){
-        input[[inputName21]]
-      }else{
-        paste(input[[inputName21]],collapse="+")
-      }
-    }))
+    eta=vapply(1:num2, function(i) {
+      hypr_side(input[[paste("input", i, "g", sep = "")]])
+    }, character(1))
 
-    for (e in 1:length(eta)) {
-      if(str_detect(eta[[e]],"\\+")==FALSE){
-        eta[[e]]
-      }else{
-        eta[[e]]=paste("(",eta[[e]],")","/",length(str_split(eta[[e]], "\\+")[[1]]))
-      }
-    }
-
-    beta=paste(lapply(1:num2, function(i) {
-      inputName22 <- paste("input", i, "h",sep = "")
-      if(length(input[[inputName22]])==1){
-        input[[inputName22]]
-      }else{
-        paste(input[[inputName22]],collapse="+")
-      }
-
-    }))
-
-    for (e in 1:length(beta)) {
-      if(str_detect(beta[[e]],"\\+")==FALSE){
-        beta[[e]]
-      }else{
-        beta[[e]]=paste("(",beta[[e]],")","/",length(str_split(beta[[e]], "\\+")[[1]]))
-      }
-    }
+    beta=vapply(1:num2, function(i) {
+      hypr_side(input[[paste("input", i, "h", sep = "")]])
+    }, character(1))
 
     list(paste(eta,"~",beta))
 
@@ -864,40 +819,13 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
     a=mydf()
     fattore=factor(a[,input$v1])
     ifelse(length(levels(fattore))==1,assign("numi1",1),assign("numi1",as.numeric(input$ihm1)))
-    eta=paste(lapply(1:numi1, function(i) {
-      inputNamei11 <- paste("input", i, "a",sep = "")
-      if(length(input[[inputNamei11]])==1){
-        input[[inputNamei11]]
-      }else{
-        paste(input[[inputNamei11]],collapse="+")
-      }
-    }))
+    eta=vapply(1:numi1, function(i) {
+      hypr_side(input[[paste("input", i, "a", sep = "")]])
+    }, character(1))
 
-    for (e in 1:length(eta)) {
-      if(str_detect(eta[[e]],"\\+")==FALSE){
-        eta[[e]]
-      }else{
-        eta[[e]]=paste("(",eta[[e]],")","/",length(str_split(eta[[e]], "\\+")[[1]]))
-      }
-    }
-
-    beta=paste(lapply(1:numi1, function(i) {
-      inputNamei12 <- paste("input", i, "b",sep = "")
-      if(length(input[[inputNamei12]])==1){
-        input[[inputNamei12]]
-      }else{
-        paste(input[[inputNamei12]],collapse="+")
-      }
-
-    }))
-
-    for (e in 1:length(beta)) {
-      if(str_detect(beta[[e]],"\\+")==FALSE){
-        beta[[e]]
-      }else{
-        beta[[e]]=paste("(",beta[[e]],")","/",length(str_split(beta[[e]], "\\+")[[1]]))
-      }
-    }
+    beta=vapply(1:numi1, function(i) {
+      hypr_side(input[[paste("input", i, "b", sep = "")]])
+    }, character(1))
 
     list(paste(eta,"~",beta))
 
@@ -1011,40 +939,13 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
     a=mydf()
     fattore=factor(a[,input$v2])
     ifelse(length(levels(fattore))==1,assign("num2",1),assign("num2",as.numeric(input$ihm2)))
-    eta=paste(lapply(1:num2, function(i) {
-      inputNamev1 <- paste("input", i, "c",sep = "")
-      if(length(input[[inputNamev1]])==1){
-        input[[inputNamev1]]
-      }else{
-        paste(input[[inputNamev1]],collapse="+")
-      }
-    }))
+    eta=vapply(1:num2, function(i) {
+      hypr_side(input[[paste("input", i, "c", sep = "")]])
+    }, character(1))
 
-    for (e in 1:length(eta)) {
-      if(str_detect(eta[[e]],"\\+")==FALSE){
-        eta[[e]]
-      }else{
-        eta[[e]]=paste("(",eta[[e]],")","/",length(str_split(eta[[e]], "\\+")[[1]]))
-      }
-    }
-
-    beta=paste(lapply(1:num2, function(i) {
-      inputNamev2 <- paste("input", i, "d",sep = "")
-      if(length(input[[inputNamev2]])==1){
-        input[[inputNamev2]]
-      }else{
-        paste(input[[inputNamev2]],collapse="+")
-      }
-
-    }))
-
-    for (e in 1:length(beta)) {
-      if(str_detect(beta[[e]],"\\+")==FALSE){
-        beta[[e]]
-      }else{
-        beta[[e]]=paste("(",beta[[e]],")","/",length(str_split(beta[[e]], "\\+")[[1]]))
-      }
-    }
+    beta=vapply(1:num2, function(i) {
+      hypr_side(input[[paste("input", i, "d", sep = "")]])
+    }, character(1))
 
     list(paste(eta,"~",beta))
 
@@ -1157,40 +1058,13 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
     a=mydf()
     fattore=factor(a[,input$v3])
     ifelse(length(levels(fattore))==1,assign("num2",1),assign("num2",as.numeric(input$ihm3)))
-    eta=paste(lapply(1:num2, function(i) {
-      inputNamev1 <- paste("input", i, "e",sep = "")
-      if(length(input[[inputNamev1]])==1){
-        input[[inputNamev1]]
-      }else{
-        paste(input[[inputNamev1]],collapse="+")
-      }
-    }))
+    eta=vapply(1:num2, function(i) {
+      hypr_side(input[[paste("input", i, "e", sep = "")]])
+    }, character(1))
 
-    for (e in 1:length(eta)) {
-      if(str_detect(eta[[e]],"\\+")==FALSE){
-        eta[[e]]
-      }else{
-        eta[[e]]=paste("(",eta[[e]],")","/",length(str_split(eta[[e]], "\\+")[[1]]))
-      }
-    }
-
-    beta=paste(lapply(1:num2, function(i) {
-      inputNamev2 <- paste("input", i, "f",sep = "")
-      if(length(input[[inputNamev2]])==1){
-        input[[inputNamev2]]
-      }else{
-        paste(input[[inputNamev2]],collapse="+")
-      }
-
-    }))
-
-    for (e in 1:length(beta)) {
-      if(str_detect(beta[[e]],"\\+")==FALSE){
-        beta[[e]]
-      }else{
-        beta[[e]]=paste("(",beta[[e]],")","/",length(str_split(beta[[e]], "\\+")[[1]]))
-      }
-    }
+    beta=vapply(1:num2, function(i) {
+      hypr_side(input[[paste("input", i, "f", sep = "")]])
+    }, character(1))
 
     list(paste(eta,"~",beta))
 
@@ -1781,8 +1655,6 @@ updateSelectInput(session, "default_data", choices = default_data_labels())
        cat(paste0("Your final comparisons will be: ",as.numeric(input$hm1)))
        cat(sep = "\n")
        cat(paste0("With Customized contrasts, you can compare the levels you want in the way you want."))
-       cat(sep = "\n")
-       cat(paste0("These contrasts are orthogonal!"))
      }
    })
 
